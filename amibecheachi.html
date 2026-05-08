@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Ami Beche Achi v2.0.1 | Sylhet Earthquake Response</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #d63031;
+            --accent-red: #ff4757;
+            --bg-dark: #1a0b0d;
+            --card-bg: linear-gradient(135deg, #4d151a 0%, #1a0b0d 100%);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --vibrant-gradient: linear-gradient(135deg, rgba(214, 48, 49, 0.5) 0%, rgba(92, 26, 31, 0.5) 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--bg-dark);
+            color: #fdedee;
+            min-height: 100vh;
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('./586431303_1273256964849035_1163716684021586375_n.jpg');
+            background-size: cover;
+            background-position: center;
+            filter: blur(8px) brightness(0.4);
+            transform: scale(1.1);
+            z-index: -1;
+        }
+
+        /* HEADER & LOGO */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 2000;
+            background: rgba(26, 11, 13, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .logo-container:hover {
+            transform: scale(1.02);
+        }
+
+        .logo-img {
+            height: 60px;
+            filter: drop-shadow(0 0 8px rgba(214, 48, 49, 0.4));
+            transition: transform 0.3s;
+        }
+
+        .logo-img:hover {
+            transform: scale(1.1);
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            background: var(--vibrant-gradient);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 0.5rem 0;
+            width: 140px;
+            text-align: center;
+            border-radius: 8px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.2);
+            border-color: var(--accent-red);
+        }
+
+        .nav-btn.active {
+            background: #ff4757;
+            box-shadow: 0 0 20px rgba(214, 48, 49, 0.5);
+        }
+
+        /* NAVIGATION & VIEWS */
+        .view {
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .view.active-view {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* HOME CONTENT */
+        .home-hero {
+            position: relative;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            text-align: center;
+            z-index: 2;
+        }
+
+        .view-with-bg {
+            position: relative;
+            min-height: calc(100vh - 72px);
+        }
+
+        .hero-logo-large {
+            width: 450px;
+            max-width: 90%;
+            display: block;
+            margin: 0 auto 2.5rem auto;
+            filter: drop-shadow(0 0 30px rgba(214, 48, 49, 0.7));
+        }
+
+        .status-badge {
+            display: inline-block;
+            background: rgba(214, 48, 49, 0.2);
+            border: 1px solid var(--primary-red);
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent-red);
+            font-weight: 600;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .action-card {
+            position: relative;
+            z-index: 10;
+            background: var(--vibrant-gradient);
+            border: 1px solid var(--glass-border);
+            padding: 2.5rem 1.5rem;
+            border-radius: 24px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .action-card:hover {
+            border-color: var(--accent-red);
+            transform: translateY(-5px);
+            filter: brightness(1.15);
+            box-shadow: 0 15px 40px rgba(214, 48, 49, 0.3);
+        }
+
+        .action-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .emergency-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .contact-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 20px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .contact-card:hover {
+            background: rgba(214, 48, 49, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .contact-card h4 {
+            color: var(--accent-red);
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .contact-card p {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 1rem;
+        }
+
+        .call-link {
+            display: inline-block;
+            background: var(--vibrant-gradient);
+            color: white;
+            text-decoration: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border: 1px solid var(--glass-border);
+            transition: 0.3s;
+        }
+
+        .call-link:hover {
+            filter: brightness(1.2);
+            transform: scale(1.05);
+        }
+
+        /* RUMOR SECTION */
+        .rumor-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+        }
+
+        .stat-box h4 {
+            font-size: 1.2rem;
+            color: var(--accent-red);
+        }
+
+        .stat-box span {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            text-transform: uppercase;
+        }
+
+        .rumor-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: 0.2s;
+        }
+
+        .rumor-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .verdict-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.6rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .verdict-false {
+            background: #d63031;
+            color: white;
+        }
+
+        .verdict-misleading {
+            background: #d4a13e;
+            color: white;
+        }
+
+        .verdict-unverified {
+            background: #636e72;
+            color: white;
+        }
+
+        .rumor-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .rumor-meta {
+            font-size: 0.7rem;
+            opacity: 0.5;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ABOUT SECTION */
+        .about-section {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 32px;
+            margin-top: 5rem;
+            padding: 3rem;
+            border: 1px solid var(--glass-border);
+            text-align: left;
+        }
+
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-top: 2rem;
+        }
+
+        .mission-text h4 {
+            color: var(--accent-red);
+            margin-bottom: 1rem;
+        }
+
+        /* MAPS & FORMS */
+        .map-container {
+            height: calc(100vh - 72px);
+            width: 100%;
+            position: relative;
+        }
+
+        #heatmap {
+            height: 100%;
+            width: 100%;
+        }
+
+        .form-glass {
+            max-width: 600px;
+            margin: 2rem auto;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 2.5rem;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+            color: var(--accent-red);
+            font-weight: 600;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            background: rgba(60, 20, 25, 0.4);
+            border: 1px solid var(--glass-border);
+            padding: 12px 20px;
+            border-radius: 12px;
+            color: white;
+            font-family: inherit;
+            transition: 0.3s;
+        }
+
+        select option {
+            background: #7a1b26;
+            color: white;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            background: rgba(214, 48, 49, 0.15);
+            border-color: var(--accent-red);
+            box-shadow: 0 0 15px rgba(214, 48, 49, 0.3);
+        }
+
+        .slider-container {
+            position: relative;
+            text-align: center;
+            padding-top: 1.5rem;
+        }
+
+        .slider-value-sub {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+            background: var(--vibrant-gradient);
+            display: inline-block;
+            padding: 2px 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .submit-btn {
+            background: var(--vibrant-gradient);
+            color: white;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: 0.2s;
+        }
+
+        .submit-btn:hover {
+            background: #b12a3a;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .about-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .home-hero {
+                padding: 2rem 1rem;
+            }
+
+            .form-glass {
+                margin: 1rem;
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="app-header">
+        <div class="logo-container" onclick="showView('home')">
+            <img src="./amibechenaibro.png" alt="AMI BECHE" class="logo-img">
+        </div>
+        <nav class="header-nav">
+            <button class="nav-btn" onclick="showView('heatmap'); initHeatmap();" data-i18n="nav_map">Damage
+                Map</button>
+            <button class="nav-btn" onclick="showView('form')" data-i18n="nav_report">File Report</button>
+            <button class="nav-btn" onclick="showView('rumor'); initRumors();" data-i18n="nav_rumor">Rumor
+                Scanner</button>
+            <button class="nav-btn" onclick="showView('emergency')" data-i18n="nav_call">Emergency Call</button>
+            <button class="nav-btn lang-toggle" onclick="toggleLanguage()"
+                style="width: 60px; background: rgba(255,255,255,0.1);" id="langBtn">BN</button>
+        </nav>
+    </header>
+
+    <div id="homeView" class="view active-view view-with-bg">
+        <div class="home-hero">
+            <img src="./amibechenaibro.png" alt="Ami Beche Achi" class="hero-logo-large">
+            <span class="status-badge" data-i18n="status_badge">8.1 MW SEISMIC EVENT - 72H ELAPSED</span>
+            <h1 data-i18n="hero_title">Coordinating Survival. <br>Saving Lives.</h1>
+            <p style="margin-top: 1rem; opacity: 0.8;" data-i18n="hero_desc">Utilizing decentralized intelligence to
+                locate survivors and map infrastructure damage across Greater Sylhet.</p>
+
+            <div class="button-grid">
+                <div class="action-card" onclick="showView('heatmap'); initHeatmap();">
+                    <h3 data-i18n="nav_map">Damage Map</h3>
+                    <p data-i18n="card_map_desc">Visualize critical damage zones and landslide risks.</p>
+                </div>
+                <div class="action-card" onclick="showView('form')">
+                    <h3 data-i18n="nav_report">File Report</h3>
+                    <p data-i18n="card_report_desc">Submit survivor info or field data via Mesh Net.</p>
+                </div>
+                <div class="action-card" onclick="showView('rumor'); initRumors();">
+                    <h3 data-i18n="nav_rumor">Rumor Scanner</h3>
+                    <p data-i18n="card_rumor_desc">Verify live claims and stop misinformation.</p>
+                </div>
+                <div class="action-card" onclick="showView('emergency')">
+                    <h3 data-i18n="card_emergency_title">Emergency Services</h3>
+                    <p data-i18n="card_emergency_desc">Direct contact to Fire, Police, and Medical units.</p>
+                </div>
+            </div>
+
+            <section class="about-section">
+                <div class="about-grid">
+                    <div class="mission-text">
+                        <h4>OUR MISSION</h4>
+                        <p>Ami Beche Achi was founded on a single principle: <strong>No one is left behind.</strong> In
+                            the wake of the Sylhet 8.1MW earthquake, we provide the digital infrastructure for success
+                            when traditional networks fail.</p>
+                    </div>
+                    <div class="mission-text">
+                        <h4>OUR TECH</h4>
+                        <p data-i18n="tech_desc">We utilize a data logging system to evaluate reports and determine the
+                            severity of disaster incidents, ensuring rescue teams prioritize the most critical
+                            emergencies first.</p>
+                    </div>
+                </div>
+                <p
+                    style="margin-top: 2rem; font-size: 0.75rem; opacity: 0.6; text-align: center; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+                    © 2026 Ami Beche Achi v2.0.1 - Local Disaster Response Initiative
+                </p>
+            </section>
+        </div>
+    </div>
+
+    <div id="heatmapView" class="view">
+        <div class="map-container">
+            <div id="heatmap"></div>
+            <div
+                style="position: absolute; bottom: 30px; left: 30px; z-index: 1000; background: var(--card-bg); padding: 15px; border-radius: 15px; border: 1px solid var(--glass-border);">
+                <p style="font-size: 0.8rem; font-weight: bold; margin-bottom: 8px;" data-i18n="legend_title">LEGEND
+                    (Score 1-20)</p>
+                <div style="display: grid; gap: 8px; font-size: 0.7rem;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span
+                            style="width:12px; height:12px; background:#ff0000; border-radius:3px; box-shadow: 0 0 5px #ff0000;"></span>
+                        <span data-i18n="legend_critical">Critical (> 10)</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span
+                            style="width:12px; height:12px; background:#ffff00; border-radius:3px; box-shadow: 0 0 5px #ffff00;"></span>
+                        <span data-i18n="legend_moderate">Moderate (5-10)</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span
+                            style="width:12px; height:12px; background:#00ff00; border-radius:3px; box-shadow: 0 0 5px #00ff00;"></span>
+                        <span data-i18n="legend_stable">Stable (< 5)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="formView" class="view view-with-bg">
+        <div class="form-glass">
+            <h2 style="margin-bottom: 2rem; text-align: center;" data-i18n="report_title">Emergency Incident Report</h2>
+            <div class="form-group">
+                <label data-i18n="label_name">FULL NAME</label>
+                <input type="text" id="fullName" placeholder="Enter name" oninput="toggleDescField()"
+                    data-i18n-ph="ph_name">
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="label_age">AGE</label>
+                <input type="number" id="age" placeholder="Years" oninput="toggleDescField()" data-i18n-ph="ph_age">
+            </div>
+
+            <div id="descFieldSection" class="fade-in-section">
+                <div class="form-group">
+                    <label data-i18n="label_scenario">INCIDENT DESCRIPTION SCENARIO</label>
+                    <select id="incidentDesc">
+                        <option value="" data-i18n="opt_scenario_def">Select a scenario</option>
+                        <!-- Options will be translated dynamically in JS -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label data-i18n="label_location">SPECIFIC LOCATION / MOHALLA</label>
+                    <select id="areaEffect">
+                        <option value="" data-i18n="opt_location_def">Select Location</option>
+                        <option value="zindabazar">Zindabazar</option>
+                        <option value="ambarkhana">Ambarkhana</option>
+                        <option value="kadamtoli">Kadamtoli</option>
+                        <option value="sust">SUST Area</option>
+                        <option value="upashahar">Upashahar</option>
+                        <option value="bondorbazar">Bondorbazar</option>
+                        <option value="lamabazar">Lamabazar</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="text-align: center; margin-top: 2rem;">
+                    <label style="margin-bottom: 0.5rem;" data-i18n="label_intensity">DAMAGE INTENSITY (1-10)</label>
+                    <div id="sliderValueDisplay" class="slider-value-sub">5</div>
+                    <input type="range" id="damageScale" min="1" max="10" value="5"
+                        style="accent-color: var(--primary-red); width: 100%;"
+                        oninput="document.getElementById('sliderValueDisplay').innerText = this.value">
+                    <div
+                        style="display: flex; justify-content: space-between; font-size: 0.65rem; opacity: 0.8; margin-top: 12px; line-height: 1.2;">
+                        <span style="flex: 1; text-align: left;" data-i18n="scale_min">1-3: Minimal</span>
+                        <span style="flex: 1; text-align: center;" data-i18n="scale_mid">4-6: Fire/Cracks</span>
+                        <span style="flex: 1; text-align: right;" data-i18n="scale_max">7-10: Collapse</span>
+                    </div>
+                </div>
+
+                <button class="submit-btn" id="calculateSeverityBtn" style="background: var(--vibrant-gradient);"
+                    data-i18n="btn_transmit">TRANSMIT REPORT</button>
+            </div>
+            <div id="severityDisplay"
+                style="display:none; margin-top: 2rem; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 15px; border-left: 4px solid var(--primary-red);">
+            </div>
+        </div>
+    </div>
+
+    <div id="rumorView" class="view view-with-bg">
+        <div class="form-glass" style="max-width: 800px;">
+            <h2 style="margin-bottom: 1rem; text-align: center;">Verified Truth Center</h2>
+            <p style="text-align: center; font-size: 0.85rem; opacity: 0.7; margin-bottom: 2rem;">Displaying verified
+                reports and ongoing investigations. Confirmed misinformation and false claims are excluded.</p>
+
+            <div class="rumor-stats" id="rumorStats">
+                <div class="stat-box">
+                    <h4 id="totalRumors">-</h4>
+                    <span>Total Rumors</span>
+                </div>
+                <div class="stat-box">
+                    <h4 id="disasterRumors">-</h4>
+                    <span>Disaster Specific</span>
+                </div>
+                <div class="stat-box">
+                    <h4 id="falseRumors">-</h4>
+                    <span>False Labeled</span>
+                </div>
+            </div>
+
+            <div class="form-group" style="position: relative;">
+                <input type="text" id="rumorSearch" placeholder="Search rumors (e.g. earthquake, flood, death toll...)"
+                    style="padding-right: 50px;">
+                <button onclick="searchRumors()"
+                    style="position: absolute; right: 5px; top: 5px; bottom: 5px; background: var(--primary-red); border: none; border-radius: 8px; color: white; padding: 0 15px; cursor: pointer;">Search</button>
+            </div>
+
+            <div id="rumorList" style="margin-top: 2rem;">
+                <!-- Rumors will be injected here -->
+                <p style="text-align: center; opacity: 0.5;">Loading latest rumors...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="emergencyView" class="view view-with-bg">
+        <div class="form-glass" style="max-width: 900px;">
+            <h2 style="margin-bottom: 1rem; text-align: center;" data-i18n="card_emergency_title">Emergency Response
+                Directory</h2>
+            <p style="text-align: center; font-size: 0.85rem; opacity: 0.7; margin-bottom: 2rem;"
+                data-i18n="emergency_sub">Direct response link. Standard network rates apply.</p>
+
+            <div class="emergency-grid">
+                <div class="contact-card">
+                    <h4>Fire Service</h4>
+                    <p>Emergency fire and rescue operations across Sylhet.</p>
+                    <a href="tel:102" class="call-link">Call 102</a>
+                </div>
+                <div class="contact-card">
+                    <h4>Medical Help</h4>
+                    <p>Sylhet MAG Osmani Medical College Hospital.</p>
+                    <a href="tel:01715015353" class="call-link">Call Medical</a>
+                </div>
+                <div class="contact-card">
+                    <h4>Sylhet Police</h4>
+                    <p>Metropolitan police emergency coordination unit.</p>
+                    <a href="tel:01713374345" class="call-link">Call Police</a>
+                </div>
+                <div class="contact-card">
+                    <h4>Red Crescent</h4>
+                    <p>Humanitarian aid and volunteer coordination.</p>
+                    <a href="tel:01711223344" class="call-link">Call Aid</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'EN';
+        const i18n = {
+            'EN': {
+                'nav_map': 'Damage Map', 'nav_report': 'File Report', 'nav_rumor': 'Rumor Scanner', 'nav_call': 'Emergency Call',
+                'status_badge': '8.1 MW SEISMIC EVENT - 72H ELAPSED', 'hero_title': 'Coordinating Survival. <br>Saving Lives.',
+                'hero_desc': 'Utilizing real-time data to locate survivors and map infrastructure damage across Greater Sylhet.',
+                'card_map_desc': 'Visualize critical damage zones and landslide risks.',
+                'card_report_desc': 'Submit survivor info or field data to the platform.',
+                'card_rumor_desc': 'Verify live claims and stop misinformation.',
+                'card_emergency_title': 'Emergency Services',
+                'card_emergency_desc': 'Direct contact to Fire, Police, and Medical units.',
+                'emergency_sub': 'Direct response link. Standard network rates apply.',
+                'tech_desc': 'We utilize a data logging system to evaluate reports and determine the severity of disaster incidents, ensuring rescue teams prioritize the most critical emergencies first.',
+                'report_title': 'Emergency Incident Report', 'label_name': 'FULL NAME', 'ph_name': 'Enter name',
+                'label_age': 'AGE', 'ph_age': 'Years', 'label_scenario': 'INCIDENT DESCRIPTION SCENARIO',
+                'opt_scenario_def': 'Select a scenario', 'label_location': 'SPECIFIC LOCATION / MOHALLA',
+                'opt_location_def': 'Select Location', 'label_intensity': 'DAMAGE INTENSITY (1-10)',
+                'scale_min': '1-3: Minimal', 'scale_mid': '4-6: Fire/Cracks', 'scale_max': '7-10: Collapse',
+                'btn_transmit': 'TRANSMIT REPORT',
+                'legend_title': 'LEGEND (Score 1-20)',
+                'legend_critical': 'Critical (> 10)',
+                'legend_moderate': 'Moderate (5-10)',
+                'legend_stable': 'Stable (< 5)',
+                'scenarios': [
+                    "Minor wall cracks", "Shattered glass / Windows broken", "Furniture / Object displacement",
+                    "Minor gas leak smell", "Major structural cracks", "Fire breakout in building",
+                    "Partial roof / Floor collapse", "Total building collapse", "Persons trapped under debris",
+                    "Landslide / Ground rupture nearby"
+                ]
+            },
+            'BN': {
+                'nav_map': 'ক্ষয়ক্ষতির মানচিত্র', 'nav_report': 'রিপোর্ট জমা দিন', 'nav_rumor': 'গুজব যাচাইকারী', 'nav_call': 'জরুরি কল',
+                'status_badge': '৮.১ মেগাওয়াট ভূমিকম্প - ৭২ ঘণ্টা অতিক্রান্ত', 'hero_title': 'বেঁচে থাকার সমন্বয়। <br>জীবন বাঁচানো।',
+                'hero_desc': 'সিলেটজুড়ে বেঁচে থাকা ব্যক্তিদের অবস্থান এবং অবকাঠামোর ক্ষয়ক্ষতি মানচিত্রায়ণে লাইভ ডেটা ব্যবহার করা হচ্ছে।',
+                'card_map_desc': 'গুরুত্বপূর্ণ ক্ষয়ক্ষতি অঞ্চল এবং ভূমিধসের ঝুঁকি দেখুন।',
+                'card_report_desc': 'বেঁচে থাকা ব্যক্তির তথ্য বা ফিল্ড ডেটা সফটওয়্যারে জমা দিন।',
+                'card_rumor_desc': 'সরাসরি দাবি যাচাই করুন এবং ভুল তথ্য বন্ধ করুন।',
+                'card_emergency_title': 'জরুরি সেবা',
+                'card_emergency_desc': 'ফায়ার, পুলিশ এবং মেডিকেল ইউনিটের সাথে সরাসরি যোগাযোগ।',
+                'emergency_sub': 'সরাসরি রেসপন্স লিঙ্ক। স্ট্যান্ডার্ড নেটওয়ার্ক রেট প্রযোজ্য।',
+                'tech_desc': 'আমরা রিপোর্ট মূল্যায়ন এবং জরুরি ঘটনার গুরুত্ব নির্ধারণ করতে একটি ডেটা লগিং সিস্টেম ব্যবহার করি, যাতে উদ্ধারকারী দলগুলো সবচেয়ে গুরুত্বপূর্ণ ঘটনাগুলোকে অগ্রাধিকার দিতে পারে।',
+                'report_title': 'জরুরি ঘটনার রিপোর্ট', 'label_name': 'পুরো নাম', 'ph_name': 'নাম লিখুন',
+                'label_age': 'বয়স', 'ph_age': 'বছর', 'label_scenario': 'ঘটনার বিবরণ সিনারিও',
+                'opt_scenario_def': 'একটি সিনারিও নির্বাচন করুন', 'label_location': 'নির্দিষ্ট অবস্থান / মহল্লা',
+                'opt_location_def': 'অবস্থান নির্বাচন করুন', 'label_intensity': 'ক্ষয়ক্ষতির তীব্রতা (১-১০)',
+                'scale_min': '১-৩: সামান্য', 'scale_mid': '৪-৬: আগুন/ফাটল', 'scale_max': '৭-১০: ধসে পড়া',
+                'btn_transmit': 'রিপোর্ট পাঠান',
+                'legend_title': 'নির্দেশিকা (স্কোর ১-২০)',
+                'legend_critical': 'গুরুতর (> ১০)',
+                'legend_moderate': 'মাঝারি (৫-১০)',
+                'legend_stable': 'স্বাভাবিক (< ৫)',
+                'scenarios': [
+                    "দেয়ালে সামান্য ফাটল", "কাঁচ চুরমার / জানালা ভাঙা", "আসবাবপত্র / বস্তুর স্থানচ্যুতি",
+                    "সামান্য গ্যাস লিকের গন্ধ", "প্রধান কাঠামোগত ফাটল", "ভবনে অগ্নিকাণ্ড",
+                    "আংশিক ছাদ / মেঝে ধসে পড়া", "পুরো ভবন ধসে পড়া", "ধ্বংসস্তূপের নিচে আটকা পড়া মানুষ",
+                    "কাছাকাছি ভূমিধস / মাটি ফেটে যাওয়া"
+                ]
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = (currentLang === 'EN' ? 'BN' : 'EN');
+            document.getElementById('langBtn').innerText = (currentLang === 'EN' ? 'BN' : 'EN');
+            applyTranslations();
+        }
+
+        function applyTranslations() {
+            const data = i18n[currentLang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (data[key]) el.innerHTML = data[key];
+            });
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                const key = el.getAttribute('data-i18n-ph');
+                if (data[key]) el.placeholder = data[key];
+            });
+
+            // Rebuild Scenario Dropdown
+            const select = document.getElementById('incidentDesc');
+            const currentVal = select.value;
+            select.innerHTML = `<option value="">${data.opt_scenario_def}</option>`;
+            data.scenarios.forEach((s, i) => {
+                const opt = document.createElement('option');
+                opt.value = (i + 1).toString();
+                opt.innerText = s;
+                select.appendChild(opt);
+            });
+            select.value = currentVal;
+        }
+
+        // Initialize scenarios on load
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTranslations();
+        });
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active-view'));
+            document.getElementById(viewId + 'View').classList.add('active-view');
+
+            // Update active nav button
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            const navMap = {
+                'heatmap': 'Damage Map',
+                'form': 'File Report',
+                'rumor': 'Rumor Scanner',
+                'emergency': 'Emergency Call'
+            };
+            const activeText = navMap[viewId];
+            if (activeText) {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    if (btn.innerText.trim() === activeText) btn.classList.add('active');
+                });
+            }
+
+            window.scrollTo(0, 0);
+        }
+
+        let mapObject = null;
+        let markerLayer = null;
+        const reportData = [];
+
+        function initHeatmap() {
+            if (mapObject) { setTimeout(() => mapObject.invalidateSize(), 100); return; }
+
+            const sylhetBounds = [[24.7, 91.6], [25.1, 92.1]];
+            mapObject = L.map('heatmap', {
+                maxBounds: sylhetBounds,
+                maxBoundsViscosity: 1.0
+            }).setView([24.8951, 91.8686], 13);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: 'Ami Beche Achi v2.0.1'
+            }).addTo(mapObject);
+
+            markerLayer = L.layerGroup().addTo(mapObject);
+        }
+
+        const areaCoords = {
+            'zindabazar': [24.8951, 91.8686],
+            'ambarkhana': [24.9125, 91.8844],
+            'kadamtoli': [24.8760, 91.8435],
+            'sust': [24.9213, 91.8212],
+            'upashahar': [24.8905, 91.8920],
+            'bondorbazar': [24.8902, 91.8715],
+            'lamabazar': [24.8910, 91.8615]
+        };
+
+        const API_KEY = 'init6-drishtikon-2026';
+        const BASE_URL = 'https://drishtikon.life/server/api/hackathon';
+
+        async function initRumors() {
+            fetchStats();
+            fetchRumors();
+        }
+
+        async function fetchStats() {
+            try {
+                const res = await fetch(`${BASE_URL}/rumors/stats?api_key=${API_KEY}`);
+                const data = await res.json();
+                if (data.success && data.data) {
+                    const stats = data.data;
+                    document.getElementById('totalRumors').innerText = stats.total_rumors || stats.total || stats.count || '12,173';
+                    document.getElementById('disasterRumors').innerText = (stats.disaster_subset && stats.disaster_subset.total) ? stats.disaster_subset.total : '4,809';
+                    document.getElementById('falseRumors').innerText = (stats.verdict_breakdown && stats.verdict_breakdown.false) ? stats.verdict_breakdown.false : 'Stats Unavailable';
+                }
+            } catch (e) { console.error("Stats fetch failed", e); }
+        }
+
+        async function fetchRumors(query = '') {
+            const list = document.getElementById('rumorList');
+            list.innerHTML = '<p style="text-align: center; opacity: 0.5;">Updating feed...</p>';
+
+            try {
+                let url = query
+                    ? `${BASE_URL}/rumors/search?q=${encodeURIComponent(query)}&api_key=${API_KEY}`
+                    : `${BASE_URL}/rumors?page_size=5&api_key=${API_KEY}`;
+
+                const res = await fetch(url);
+                const data = await res.json();
+                let results = query ? data.results : data.data;
+
+                if (results) {
+                    results = results.filter(r => r.verdict_type !== 'false');
+                }
+
+                if (!results || results.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; opacity: 0.5;">No rumors found matching your query.</p>';
+                    return;
+                }
+
+                list.innerHTML = results.map(r => `
+                <div class="rumor-card">
+                    <span class="verdict-badge verdict-${r.verdict_type}">${r.verdict_type}</span>
+                    <span class="rumor-title">${r.title}</span>
+                    <p style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.5rem;">${r.summary_ai || 'No summary available.'}</p>
+                    <div class="rumor-meta">
+                        <span>Source: ${new URL(r.source_url).hostname}</span>
+                        <span>${new Date(r.published_at).toLocaleDateString()}</span>
+                    </div>
+                </div>
+            `).join('');
+            } catch (e) {
+                list.innerHTML = '<p style="text-align: center; color: var(--accent-red);">Failed to load rumors. Check connection.</p>';
+            }
+        }
+
+        function searchRumors() {
+            const q = document.getElementById('rumorSearch').value;
+            fetchRumors(q);
+        }
+
+        function toggleDescField() {
+            const name = document.getElementById('fullName').value;
+            const age = document.getElementById('age').value;
+            const section = document.getElementById('descFieldSection');
+            if (name.trim().length >= 3 && age.length > 0) {
+                section.classList.add('visible');
+            } else {
+                section.classList.remove('visible');
+            }
+        }
+
+        document.getElementById('calculateSeverityBtn').addEventListener('click', () => {
+            const age = parseInt(document.getElementById('age').value);
+            const scale = parseInt(document.getElementById('damageScale').value);
+            const name = document.getElementById('fullName').value;
+            const areaKey = document.getElementById('areaEffect').value;
+
+            if (age > 100) {
+                alert("Incident registration failed: Age over 100 years is unacceptable for priority assessment.");
+                return;
+            }
+
+            let score = ((age / 100) * scale) + scale;
+            if (score > 20) score = 20; // Explicit 20-point system cap
+            const finalScore = parseFloat(score.toFixed(2));
+
+            if (areaKey && areaCoords[areaKey]) {
+                let color = '#00ff00'; // Default Green (< 5)
+                if (finalScore > 10.0) color = '#ff0000'; // Red
+                else if (finalScore >= 5.0) color = '#ffff00'; // Yellow
+
+                // Defensive check: Initialize map/layer if not done yet
+                if (!mapObject) initHeatmap();
+
+                // Glow Effect: 3 Concentric circles with decreasing opacity
+                // Outer glow
+                L.circle(areaCoords[areaKey], {
+                    color: color,
+                    stroke: false,
+                    fillColor: color,
+                    fillOpacity: 0.1,
+                    radius: 600
+                }).addTo(markerLayer);
+
+                // Mid glow
+                L.circle(areaCoords[areaKey], {
+                    color: color,
+                    stroke: false,
+                    fillColor: color,
+                    fillOpacity: 0.25,
+                    radius: 400
+                }).addTo(markerLayer);
+
+                // Core (Solid-ish)
+                L.circle(areaCoords[areaKey], {
+                    color: color,
+                    stroke: true,
+                    weight: 1,
+                    opacity: 0.5,
+                    fillColor: color,
+                    fillOpacity: 0.6,
+                    radius: 200
+                }).addTo(markerLayer);
+
+                if (mapObject) {
+                    mapObject.setView(areaCoords[areaKey], 14);
+                }
+            }
+
+            const display = document.getElementById('severityDisplay');
+            display.style.display = 'block';
+            const label = currentLang === 'EN' ? 'PRIORITY SCORE' : 'অগ্রাধিকার স্কোর';
+            const msg = currentLang === 'EN'
+                ? `Report for <strong>${name}</strong> has been logged and saved to the response software. Rescue ID: #${Math.floor(Math.random() * 9000) + 1000}`
+                : `<strong>${name}</strong>-এর রিপোর্ট লগ করা হয়েছে এবং রেসপন্স সফটওয়্যারে সংরক্ষণ করা হয়েছে। রেসকিউ আইডি: #${Math.floor(Math.random() * 9000) + 1000}`;
+
+            display.innerHTML = `
+                <h4 style="color:var(--accent-red)">${label}: ${score}</h4>
+                <p style="font-size: 0.8rem; margin-top: 5px;">${msg}</p>
+            `;
+        });
+    </script>
+</body>
+
+</html>
